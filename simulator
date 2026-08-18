@@ -1,0 +1,350 @@
+import java.util.Scanner;
+import java.util.ArrayList;
+
+class SimplePMS {
+    public static void main (String[] args) {
+        try (Scanner scanner = new Scanner(System.in)) {
+            ArrayList<Result> results = new ArrayList<>();
+            int menuChoice;
+
+            do {
+                System.out.println("\n");
+                System.out.println("""
+                ===================================
+                 PROJECTILE MOTION SIMULATOR
+                ===================================
+
+                1. Create and Launch Projectile
+                2. View Results
+                3. Exit
+
+                Choice:
+                """);
+                
+                menuChoice = getIntInput(scanner);
+                
+               if (menuChoice == 1) {
+                    createProjectile(scanner, results);
+               }
+               else if (menuChoice == 2) {
+                    viewResults(scanner, results);
+               }
+               else if (menuChoice != 3) {
+                    System.out.println("Invalid menu option");
+               }
+                
+            } while (menuChoice != 3);
+        }
+    }
+    
+
+    private static void createProjectile (Scanner scanner, ArrayList<Result> results) {
+        Projectile projectile = null;
+        Result result;
+        int projectileChoice, speedMenuChoice;
+        double speedInput, angleInput;
+        int id = results.size() + 1;
+
+        System.out.println("""
+        -----------------------------------
+         CREATING THE PROJECTILE
+        -----------------------------------
+        AR = Air Resistance
+
+        1. General [0 AR] 
+        2. Dart [0.1 AR] 
+        3. Ball [0.5 AR] 
+
+        Choice:
+        """);
+        while (projectile == null) {
+            projectileChoice = getIntInput(scanner);
+            switch (projectileChoice) {
+                case 1 -> projectile = new Projectile();
+                case 2 -> projectile = new Dart();
+                case 3 -> projectile = new Ball();
+                default -> System.out.println("Invalid projectile type.");
+            }
+        }
+       System.out.printf(
+        "A %s with speed %.1f m/s and air resistance %.1f has been created.%n",
+        projectile.getType(),
+        projectile.getSpeed(),
+        projectile.getAR()
+        );
+        System.out.println("""
+        -----------------------------------
+         CHANGING THE SPEED (OPTIONAL)
+        -----------------------------------
+        Awesome. You have the option to change the speed. (Choose 1 or 2 first before entering a speed)
+
+        1. Skip
+        2. Change
+
+        Choice:
+        """);
+        speedMenuChoice = getIntInput(scanner);
+        switch (speedMenuChoice) {
+            case 1 -> System.out.println("The speed " + projectile.getSpeed() + " is unchanged.");
+            case 2 -> {
+                System.out.println("Please enter the desired speed: \n");
+                speedInput = getValidSpeed(scanner);
+                projectile.setSpeed(speedInput);
+
+            }
+            default -> {
+                System.out.println("Invalid Input. Defaulting to skip.");
+            }                    
+        }
+        System.out.println("""
+        -----------------------------------
+         CHOOSING THE ANGLE 
+        -----------------------------------
+        Now is time to launch it! Please enter an angle (in degrees) between 0 and 90.
+
+        Choice:
+        """);
+        angleInput = getValidAngle(scanner);
+        result = projectile.launch(angleInput, id);
+        results.add(result);
+        System.out.printf("The projectile with a speed %.1f m/s and air resistance %.1f has been launched at an angle %.1f°. It landed %.1f m away.%n",
+                projectile.getSpeed(), 
+                projectile.getAR(), 
+                angleInput, 
+                result.getDistance());
+    }
+    private static void viewResults (Scanner scanner, ArrayList<Result> results) {
+        ArrayList<Result> sortedResults;
+        int sortCatInput, sortDirInput;
+        boolean smallFirst = true;
+
+        if (results.isEmpty()) {
+            System.out.println("You have no results so far...");
+        }
+        else {
+            System.out.println("""
+            -----------------------------------
+             SORT BY CATEGORY
+            -----------------------------------
+            Please select the category to sort the results by.
+
+            1. Experiment Order
+            2. Speed
+            3. Angle
+            4. Distance
+
+            Choice:
+            """);
+            sortCatInput = getIntInput(scanner);
+            if (sortCatInput < 1 || sortCatInput > 4) {
+                System.out.println("Invalid input. Defaulting to sort by experiment order.");
+                sortCatInput = 1;
+            }
+            
+            System.out.println("""
+            -----------------------------------
+             SORTING DIRECTION
+            -----------------------------------
+            Please select the direction to sort.
+
+            1. Smallest to Largest
+            2. Largest to Smallest
+
+            Choice:
+            """);
+            sortDirInput = getIntInput(scanner);
+            switch (sortDirInput) {
+                case 1 -> smallFirst = true;
+                case 2 -> smallFirst = false;
+                default -> {
+                    System.out.println("Invalid Input. Defaulting to smallest to largest.");
+                }
+            }
+            sortedResults = insertionSort(results, sortCatInput, smallFirst);
+            printArray(sortedResults);
+        }
+
+}
+
+
+    private static int getIntInput (Scanner scanner) {
+        while (!scanner.hasNextInt()) {
+            System.out.println("Please enter a number.");
+            scanner.next();
+        }
+        return scanner.nextInt();
+    }
+    private static double getDoubleInput (Scanner scanner) {
+        while (!scanner.hasNextDouble()) {
+            System.out.println("Please enter a number.");
+            scanner.next();
+        }
+        return scanner.nextDouble();
+    }
+    private static double getValidSpeed (Scanner scanner) {
+        double speed;
+        int lower = 0;
+        int upper = 500;
+
+        do {
+            speed = getDoubleInput(scanner);
+            if (speed < lower || speed > upper) {
+                System.out.println("Speed must be greater than or equal to 0m/s and less than 500m/s");
+            }
+        } while (speed < lower || speed > upper);
+        return speed;
+    }
+    private static double getValidAngle (Scanner scanner) {
+        double angle;
+        int lower = 0;
+        int upper = 90;
+
+        do {
+            angle = getDoubleInput(scanner);
+            if (angle < lower || angle > upper) {
+                System.out.println("Angle must be between 0 and 90");
+            }
+        } while (angle < lower || angle > upper);
+        return angle;
+    }
+
+
+
+    private static void printArray (ArrayList<Result> arr) {
+        if (arr.isEmpty()) {
+            System.out.println("You have no results so far");
+            return;
+        }
+
+        System.out.printf("%-5s %-10s %-15s %-15s %-15s%n",
+                  "#",
+                  "Type", 
+                  "Speed",
+                  "Angle",
+                  "Distance");
+
+        System.out.println("----------------------------------------------------------------");
+        for (Result result : arr) {
+            System.out.printf("%-5d %-10s %-15s %-15s %-15s%n", 
+                    result.getId(), 
+                    result.getType(), 
+                    String.format("%.1f m/s", result.getSpeed()), 
+                    String.format("%.1f°", result.getAngle()), 
+                    String.format("%.1f m", result.getDistance())); 
+        } 
+    }
+    private static double getSortValue (Result r, int sortCat) {
+        return switch (sortCat) {
+            case 1 -> r.getId();
+            case 2 -> r.getSpeed();
+            case 3 -> r.getAngle();
+            case 4 -> r.getDistance();
+            default -> 0; 
+        };
+    }
+    private static ArrayList<Result> insertionSort (ArrayList<Result> arr, int sortCat, boolean smallFirst) {
+        ArrayList<Result> arrCopy = new ArrayList<>(arr);
+
+        for (int i = 1; i < arrCopy.size(); i++) {
+            Result key = arrCopy.get(i);
+            double keyValue = getSortValue(key, sortCat);
+
+            int j = i - 1;
+
+            while (j >= 0 && getSortValue(arrCopy.get(j), sortCat) > keyValue) {
+                arrCopy.set(j + 1, arrCopy.get(j));
+                j--;
+            }
+            arrCopy.set(j + 1, key);
+        }
+
+        if (!smallFirst) {
+            ArrayList<Result> temp = new ArrayList<>(arrCopy);
+            for (int i = 0; i < arrCopy.size(); i++) {
+                arrCopy.set(i, temp.get(temp.size() - (i + 1)));
+            }
+        }
+
+        return arrCopy;
+    }
+}
+
+
+class Result {
+    private final int id;
+    private final String type;
+    private final double speed, angle, distance;
+
+    Result(int id, String type, double speed, double angle, double distance) {
+        this.id = id;
+        this.type = type;
+        this.speed = speed;
+        this.angle = angle;
+        this.distance = distance;
+    }
+    public int getId () {
+        return id;
+    }
+    public String getType () {
+        return type;
+    }
+    public double getSpeed () {
+        return speed;
+    }
+    public double getAngle () {
+        return angle;
+    }
+    public double getDistance () {
+        return distance;
+    }
+}
+
+
+class Projectile {
+    private double speed = 10;
+    private final double airResist;
+    private final String projectileType;
+    private static final double GRAVITY = 9.81;
+
+    Projectile () {
+        projectileType = "Projectile";
+        airResist = 0.0;
+    }
+    Projectile (String type, double ar) {
+        projectileType = type;
+        airResist = ar;
+    }
+    String getType() {
+        return projectileType;
+    }
+    double getAR() {
+        return airResist;
+    }
+    double getSpeed () {
+        return speed;
+    }
+    void setSpeed (double speedInput) {
+        speed = speedInput;
+        System.out.println("The speed has been set to " + speed + " m/s");
+    }
+
+    Result launch (double angle, int id) {
+        double radAngle = Math.toRadians(angle);
+        double vx = speed * Math.cos(radAngle) * (1 - airResist);
+        double vy = speed * Math.sin(radAngle);
+        double flightTime  = 2 * vy / GRAVITY;
+        double dragFactor = Math.exp(-airResist * flightTime);
+        double dx = vx * flightTime * dragFactor;
+        return new Result(id, projectileType, speed, angle, dx);
+    }
+}
+class Dart extends Projectile {
+    Dart () {
+        super("Dart", 0.1);
+    }
+}
+class Ball extends Projectile {
+    Ball () {
+        super("Ball", 0.5);
+    }
+}
